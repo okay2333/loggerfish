@@ -1,4 +1,4 @@
-# LoggerFish v0.5.0
+# LoggerFish v0.6.0
 
 新概念英语2 + 雅思词汇 碎片化学习插件 —— 在 VSCode Output 面板伪装成程序日志，上班摸鱼学英语。
 
@@ -6,23 +6,27 @@
 
 - **双学习模式**：
   - *新概念模式*：9 个板块（课文、注释、摘要写作、关键句型、难点、练习、选择题、书信写作、作文），左右键切板块/跨课
-  - *雅思模式*：22 个雅思常考主题共 **3674 个单词**（单词+词性+中文释义+英文例句+派生词），左右键翻词
+  - *雅思模式*：22 个主题章节共 **3674 个单词**（音标+词性+中文释义+英文例句+派生词），左右键翻词、P/N 切章节
+- **雅思章节导航**：22 个主题独立成章，可上一章/下一章循环切换，也可用选择器直接跳到任意章节
 - **一键切换模式**：命令面板执行 `LoggerFish：切换学习模式`，两个模式的进度分别记忆
 - **配置加载风格伪装**：学习内容伪装成 `[config] text.item_001 = "..."` 的配置加载日志
-- **字典查询风格伪装**：雅思词条伪装成 `[dict] dict.lookup = "atmosphere" n. 大气层；氛围` 的调试日志
+- **字典查询风格伪装**：雅思词条伪装成 `[dict] dict.lookup = "atmosphere" /ˈætməsfɪr/ n. 大气层；氛围` 的调试日志
 - **老板键**：一键切换到 TSC + Git 真实开发日志，老板走过来也不怕
 - **进度持久化**：学习进度存在 VSCode globalState，重启插件后从上次继续
 - **注释保留中英对照**：只有新概念的注释板块保留中文翻译，其余只输出英文
 
-## 快捷键（共 3 个）
+## 快捷键（共 6 个）
 
 | 功能 | Windows | Mac |
 |---|---|---|
 | 上一个（板块/单词） | `Alt+Shift+[` | `Cmd+Shift+[` |
 | 下一个（板块/单词） | `Alt+Shift+]` | `Cmd+Shift+]` |
 | 老板键（伪装/恢复） | `Alt+Shift+\` | `Cmd+Shift+\` |
+| 雅思上一章 | `Alt+Shift+P` | `Cmd+Alt+P` |
+| 雅思下一章 | `Alt+Shift+N` | `Cmd+Alt+N` |
+| 选择雅思章节 | `Alt+Shift+T` | `Cmd+Alt+T` |
 
-> 三个键都在 P 键右边那一排（`[` `]` `\`），右手不用离开主键区，盲按就能翻。模式切换不占快捷键：在命令面板（`Ctrl+Shift+P`）执行 `LoggerFish：切换学习模式` 即可在新概念 ↔ 雅思之间切换。
+> `[` `]` `\` 都在 P 键右边那一排，右手不用离开主键区，盲按就能翻。雅思章节键用 `P`（previous）/`N`（next）/`T`（topic）三个字母更好记；章节切换只在雅思模式下生效，新概念模式下按会提示先切模式。
 
 ## 命令列表
 
@@ -32,6 +36,9 @@
 | `LoggerFish：下一个` | 新概念=下一个板块；雅思=下一个单词 |
 | `LoggerFish：老板键` | 切换伪装模式（TSC+Git 日志 ↔ 学习内容） |
 | `LoggerFish：切换学习模式` | 在新概念课程 ↔ 雅思词表之间切换 |
+| `LoggerFish：上一章（雅思）` | 切到上一个主题章节的第一个词 |
+| `LoggerFish：下一章（雅思）` | 切到下一个主题章节的第一个词 |
+| `LoggerFish：选择章节（雅思）` | 弹出 22 章列表，直接跳到选中章节 |
 | `LoggerFish：显示日志面板` | 显示 Output 面板 |
 | `LoggerFish：清空日志` | 清空 Output 面板 |
 | `LoggerFish：重置学习进度` | 重置到第 1 课 |
@@ -39,20 +46,20 @@
 
 ## 雅思模式日志示例
 
-换主题时第一条输出主题标题，之后每个单词 2-3 行：
+每次输出都会显示章节序号和本章进度，之后是当前单词 2-3 行：
 
 ```
-[14:32:05] INFO  [dict] loading topic: 01_自然地理
-[14:32:05] DEBUG [dict] dict.lookup = "atmosphere" n. 大气层；氛围
-[14:32:05] DEBUG [dict] dict.example = "The approaching examination created a tense atmosphere on the campus"
-[14:32:08] DEBUG [dict] dict.lookup = "parallel" n./adj./v. 平行线；相似之处
-[14:32:08] DEBUG [dict] dict.example = "There are few parallels between American football and European football"
-[14:32:08] DEBUG [dict] dict.extra = "unparalleled adj. 无比的；无双的"
+[14:32:05] INFO  [dict] loading topic: 03_动物保护 (3/22, 168 words)
+[14:32:05] DEBUG [dict] dict.cursor = word 12/168
+[14:32:05] DEBUG [dict] dict.lookup = "biologist" /baɪˈɑːlədʒɪst/ n. 生物学家
+[14:32:05] DEBUG [dict] dict.example = "The biologist brought out a specimen box and showed the items one by one"
+[14:32:08] DEBUG [dict] dict.lookup = "wing" /wɪŋ/ n. 翅膀
+[14:32:08] DEBUG [dict] dict.example = "A seagull fluttered down with an injured wing"
 ```
 
 ## 雅思词表来源
 
-22 个雅思常考主题（自然地理/植物研究/动物保护/太空探索/学校教育/科技发明/文化历史/语言演化/娱乐运动/物品材料/时尚潮流/饮食健康/建筑场所/交通旅行/国家政府/社会经济/法律法规/沙场争锋/社会角色/行为动作/身心健康/时间日期），共 3674 词。
+22 个雅思常考主题（自然地理/植物研究/动物保护/太空探索/学校教育/科技发明/文化历史/语言演化/娱乐运动/物品材料/时尚潮流/饮食健康/建筑场所/交通旅行/国家政府/社会经济/法律法规/沙场争锋/社会角色/行为动作/身心健康/时间日期），共 3674 词，音标覆盖率 100%。
 
 ## 使用方法
 

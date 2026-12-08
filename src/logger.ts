@@ -81,13 +81,32 @@ export function logContent(content: MoyuContent): void {
  * ============================================================ */
 
 /**
- * 输出雅思词表的主题标题（换主题时第一条）。
- * 示例：[14:32:05] INFO  [dict] loading topic: 01_自然地理
+ * 输出雅思词表的主题标题（每个词都会输出，用于随时知道当前章节）。
+ * 示例：[14:32:05] INFO  [dict] loading topic: 03_动物保护 (3/22, 168 words)
+ *
+ * @param topic 主题名
+ * @param topicNo 当前章节序号（1 起）
+ * @param topicTotal 章节总数
+ * @param topicWords 本章词数
  */
-export function logVocabHeader(topic: string): void {
+export function logVocabHeader(topic: string, topicNo?: number, topicTotal?: number, topicWords?: number): void {
   const channel = getChannel();
   const ts = getTimestamp();
-  channel.appendLine(`[${ts}] INFO  [dict] loading topic: ${topic}`);
+  const scope = (topicNo && topicTotal)
+    ? ` (${topicNo}/${topicTotal}${topicWords ? `, ${topicWords} words` : ''})`
+    : '';
+  channel.appendLine(`[${ts}] INFO  [dict] loading topic: ${topic}${scope}`);
+  channel.show(true);
+}
+
+/**
+ * 输出当前单词在本章中的位置。
+ * 示例：[14:32:05] DEBUG [dict] dict.cursor = word 13/168
+ */
+export function logVocabCursor(position: number, total: number): void {
+  const channel = getChannel();
+  const ts = getTimestamp();
+  channel.appendLine(`[${ts}] DEBUG [dict] dict.cursor = word ${position}/${total}`);
   channel.show(true);
 }
 

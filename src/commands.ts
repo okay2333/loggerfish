@@ -23,16 +23,19 @@
  */
 
 import { commands, window, ExtensionContext } from 'vscode';
-import { getLesson, getTotalLessons, loadVocab, getVocabCount } from './data';
+import {
+  getLesson, getTotalLessons, loadVocab, getVocabCount,
+  getVocabTopics, getTopicOfIndex,
+} from './data';
 import {
   getProgress, recordShown, nextSection, prevSection,
   jumpToLesson, resetProgress, getCurrentSectionType,
-  toggleMode, nextWord, prevWord,
+  toggleMode, nextWord, prevWord, setVocabIndex,
 } from './progress';
 import { generateContent, getSectionAllItems, formatVocabWord } from './content';
 import {
   logSectionHeader, logContent, logBossMode,
-  logVocabHeader, logVocabLine,
+  logVocabHeader, logVocabLine, logVocabCursor,
   showPanel, clearPanel, logSystem,
 } from './logger';
 import { SECTION_TITLES } from './types';
@@ -71,17 +74,20 @@ function outputNce2Section(context: ExtensionContext, extensionPath: string): vo
 
 /**
  * 输出"雅思当前单词"到 Output 面板。
- * 换主题时先输出主题标题。
+ * 每次都会输出主题标题（含章节序号/词数）和词在本章的位置，
+ * 这样任意时刻都能知道自己在第几章、第几个词。
  */
-function outputIeltsWord(context: ExtensionContext, extensionPath: string, prevTopic: string): void {
+function outputIeltsWord(context: ExtensionContext, extensionPath: string): void {
   const progress = getProgress(context);
   const vocab = loadVocab(extensionPath);
-  const word = vocab[progress.ieltsIndex % vocab.length];
+  const topics = getVocabTopics(extensionPath);
+  const idx = progress.ieltsIndex % vocab.length;
+  const word = vocab[idx];
+  const topic = getTopicOfIndex(extensionPath, idx);
 
   clearPanel();
-  if (prevTopic !== word.topic) {
-    logVocabHeader(word.topic);
-  }
+  logVocabHeader(topic.topic, topic.index + 1, topics.length, topic.count);
+  logVocabCursor(idx - topic.start + 1, topic.count);
   formatVocabWord(word).forEach(line => logVocabLine(line));
 }
 
@@ -91,8 +97,7 @@ function outputIeltsWord(context: ExtensionContext, extensionPath: string, prevT
 function outputCurrent(context: ExtensionContext, extensionPath: string): void {
   const progress = getProgress(context);
   if (progress.mode === 'ielts') {
-    // ielts 模式：prevTopic 传空字符串，强制输出主题标题（老板键恢复时需要）
-    outputIeltsWord(context, extensionPath, '');
+    outputIeltsWord(context, extensionPath);
   } else {
     outputNce2Section(context, extensionPath);
   }
@@ -108,12 +113,12 @@ function switchAndOutput(context: ExtensionContext, extensionPath: string, direc
   if (progress.mode === 'ielts') {
     // 雅思模式：翻词
     const total = getVocabCount(extensionPath);
-    const prevTopic = loadVocab(extensionPath)[progress.ieltsIndex % total].topic;
-    const newProgress = direction === 1
-      ? nextWord(context, total)
-      : prevWord(context, total);
-    outputIeltsWord(context, extensionPath, prevTopic);
-    void newProgress;
+    if (direction === 1) {
+      nextWord(context, total);
+    } else {
+      prevWord(context, total);
+    }
+    outputIeltsWord(context, extensionPath);
     return;
   }
 
@@ -134,6 +139,61 @@ function switchAndOutput(context: ExtensionContext, extensionPath: string, direc
   }
 
   outputNce2Section(context, extensionPath);
+}
+
+/**
+ * 雅思模式：切到上一章 / 下一章（循环）。
+ * 跳到目标章节的第一个词。
+ * @param direction 1 = 下一章，-1 = 上一章
+ */
+function switchTopicAndOutput(context: ExtensionContext, extensionPath: string, direction: 1 | -1): void {
+  const progress = getProgress(context);
+  if (progress.mode !== 'ielts') {
+    window.showWarningMessage('LoggerFish: 章节切换仅在雅思词表模式下可用（先按命令面板切换模式）');
+    return;
+  }
+
+  const topics = getVocabTopics(extensionPath);
+  const current = getTopicOfIndex(extensionPath, progress.ieltsIndex);
+  const targetIndex = (current.index + direction + topics.length) % topics.length;
+  const target = topics[targetIndex];
+
+  setVocabIndex(context, target.start);
+  outputIeltsWord(context, extensionPath);
+}
+
+/**
+ * 雅思模式：弹出章节选择器，跳到选中章节的第一个词。
+ */
+async function pickTopicAndOutput(context: ExtensionContext, extensionPath: string): Promise<void> {
+  const progress = getProgress(context);
+  if (progress.mode !== 'ielts') {
+    window.showWarningMessage('LoggerFish: 选择章节仅在雅思词表模式下可用（先按命令面板切换模式）');
+    return;
+  }
+
+  const topics = getVocabTopics(extensionPath);
+  const current = getTopicOfIndex(extensionPath, progress.ieltsIndex);
+  const vocab = loadVocab(extensionPath);
+
+  const items = topics.map(t => ({
+    label: `${t.index + 1}. ${t.topic}`,
+    description: `${t.count} 词${t.index === current.index ? ' · 当前' : ''}`,
+    detail: `第 ${t.index + 1} 章 / 共 ${topics.length} 章`,
+    topicStart: t.start,
+    topicIndex: t.index,
+  }));
+
+  const picked = await window.showQuickPick(items, {
+    placeHolder: `选择雅思章节（当前第 ${current.index + 1} 章：${current.topic}）`,
+    matchOnDescription: true,
+  });
+  if (!picked) return;
+
+  setVocabIndex(context, picked.topicStart);
+  outputIeltsWord(context, extensionPath);
+  const word = vocab[picked.topicStart];
+  window.setStatusBarMessage(`LoggerFish: 已切到第 ${picked.topicIndex + 1} 章《${word.topic}》`, 3000);
 }
 
 /**
@@ -199,9 +259,43 @@ export function registerCommands(context: ExtensionContext): void {
     outputCurrent(context, extensionPath);
     window.showInformationMessage(
       newProgress.mode === 'ielts'
-        ? 'LoggerFish: 已切换到雅思词表模式（左右键翻词）'
+        ? 'LoggerFish: 已切换到雅思词表模式（左右键翻词，P/N 切章节）'
         : 'LoggerFish: 已切换到新概念课程模式（左右键切板块）'
     );
+  });
+
+  /* ============================================================
+   * 辅助命令：雅思章节切换
+   * ============================================================ */
+  const topicPrevCmd = commands.registerCommand('loggerfish.topicPrev', () => {
+    if (isBossMode) return;
+    try {
+      switchTopicAndOutput(context, extensionPath, -1);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      logSystem(`topicPrev failed: ${msg}`);
+      window.showErrorMessage(`LoggerFish 出错: ${msg}`);
+    }
+  });
+
+  const topicNextCmd = commands.registerCommand('loggerfish.topicNext', () => {
+    if (isBossMode) return;
+    try {
+      switchTopicAndOutput(context, extensionPath, 1);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      logSystem(`topicNext failed: ${msg}`);
+      window.showErrorMessage(`LoggerFish 出错: ${msg}`);
+    }
+  });
+
+  const topicCmd = commands.registerCommand('loggerfish.topic', () => {
+    if (isBossMode) return;
+    pickTopicAndOutput(context, extensionPath).catch((err) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      logSystem(`topic picker failed: ${msg}`);
+      window.showErrorMessage(`LoggerFish 出错: ${msg}`);
+    });
   });
 
   /* ============================================================
@@ -213,8 +307,10 @@ export function registerCommands(context: ExtensionContext): void {
       logSystem('boss mode active. press Ctrl+Alt+B to exit.');
     } else {
       const progress = getProgress(context);
-      const mode = progress.mode === 'ielts' ? 'ielts vocab' : 'nce2 lessons';
-      logSystem(`ready [${mode}]. Alt+Shift+[/] = prev/next, Alt+Shift+backslash = boss, LoggerFish: toggle mode = switch mode`);
+      const hint = progress.mode === 'ielts'
+        ? 'ready [ielts vocab]. Alt+Shift+[/] = prev/next word, Alt+Shift+P/N = prev/next chapter, Alt+Shift+T = pick chapter, Alt+Shift+backslash = boss'
+        : 'ready [nce2 lessons]. Alt+Shift+[/] = prev/next section, Alt+Shift+backslash = boss';
+      logSystem(hint);
     }
   });
 
@@ -241,7 +337,7 @@ export function registerCommands(context: ExtensionContext): void {
       const fresh = resetProgress(context);
       clearPanel();
       if (fresh.mode === 'ielts') {
-        outputIeltsWord(context, extensionPath, '');
+        outputIeltsWord(context, extensionPath);
       } else {
         logSectionHeader('text');
       }
@@ -292,6 +388,7 @@ export function registerCommands(context: ExtensionContext): void {
   // 把所有命令加入订阅，插件停用时自动释放
   context.subscriptions.push(
     prevCmd, nextCmd, bossCmd, toggleCmd,
+    topicPrevCmd, topicNextCmd, topicCmd,
     showCmd, clearCmd, resetCmd, jumpCmd,
   );
 }

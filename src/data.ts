@@ -88,3 +88,53 @@ export function loadVocab(extensionPath: string): import('./types').VocabWord[] 
 export function getVocabCount(extensionPath: string): number {
   return loadVocab(extensionPath).length;
 }
+
+/* ============================================================
+ * 雅思主题（章节）划分
+ * ============================================================ */
+
+/** 一个雅思主题章节 */
+export interface VocabTopic {
+  topic: string;   // 主题名（如 "01_自然地理"）
+  index: number;   // 章节序号（0 起）
+  start: number;   // 该主题第一个词的全局索引
+  count: number;   // 该主题词数
+}
+
+/** 主题划分缓存 */
+let topicsCache: VocabTopic[] | null = null;
+
+/**
+ * 按词条顺序切分主题，返回 22 个章节。
+ * 词表本身按主题连续排列，所以只需顺序扫描、遇到 topic 变化就开新章。
+ */
+export function getVocabTopics(extensionPath: string): VocabTopic[] {
+  if (topicsCache) {
+    return topicsCache;
+  }
+
+  const vocab = loadVocab(extensionPath);
+  const topics: VocabTopic[] = [];
+  vocab.forEach((w, i) => {
+    const last = topics[topics.length - 1];
+    if (!last || last.topic !== w.topic) {
+      topics.push({ topic: w.topic, index: topics.length, start: i, count: 0 });
+    }
+    topics[topics.length - 1].count++;
+  });
+
+  topicsCache = topics;
+  return topics;
+}
+
+/** 根据全局词索引反查所属主题章节 */
+export function getTopicOfIndex(extensionPath: string, wordIndex: number): VocabTopic {
+  const topics = getVocabTopics(extensionPath);
+  const idx = ((wordIndex % getVocabCount(extensionPath)) + getVocabCount(extensionPath)) % getVocabCount(extensionPath);
+  for (const t of topics) {
+    if (idx >= t.start && idx < t.start + t.count) {
+      return t;
+    }
+  }
+  return topics[0];
+}

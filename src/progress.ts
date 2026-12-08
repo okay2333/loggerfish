@@ -229,3 +229,18 @@ export function prevWord(context: ExtensionContext, totalWords: number): Progres
   saveProgress(context, updated);
   return updated;
 }
+
+/**
+ * 直接跳到指定词索引（主题切换用）。
+ * @param index 目标词在词表中的全局索引
+ */
+export function setVocabIndex(context: ExtensionContext, index: number): Progress {
+  const progress = getProgress(context);
+  const updated: Progress = {
+    ...progress,
+    mode: 'ielts',
+    ieltsIndex: index,
+  };
+  saveProgress(context, updated);
+  return updated;
+}
