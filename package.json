@@ -2,7 +2,7 @@
   "name": "loggerfish",
   "displayName": "LoggerFish",
   "description": "新概念英语2 + 雅思词汇 碎片化学习插件 —— 在 Output 面板伪装成程序日志，上班摸鱼学英语",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "publisher": "loggerfish-dev",
   "engines": {
     "vscode": "^1.80.0"
@@ -32,9 +32,7 @@
     "onCommand:loggerfish.clear",
     "onCommand:loggerfish.reset",
     "onCommand:loggerfish.jump",
-    "onCommand:loggerfish.topic",
-    "onCommand:loggerfish.topicPrev",
-    "onCommand:loggerfish.topicNext"
+    "onCommand:loggerfish.topic"
   ],
   "contributes": {
     "commands": [
@@ -79,16 +77,6 @@
         "category": "LoggerFish"
       },
       {
-        "command": "loggerfish.topicPrev",
-        "title": "LoggerFish：上一章（雅思）",
-        "category": "LoggerFish"
-      },
-      {
-        "command": "loggerfish.topicNext",
-        "title": "LoggerFish：下一章（雅思）",
-        "category": "LoggerFish"
-      },
-      {
         "command": "loggerfish.topic",
         "title": "LoggerFish：选择章节（雅思）",
         "category": "LoggerFish"
@@ -112,18 +100,6 @@
         "key": "alt+shift+\\",
         "mac": "cmd+shift+\\",
         "description": "LoggerFish：老板键（伪装/恢复）"
-      },
-      {
-        "command": "loggerfish.topicPrev",
-        "key": "alt+shift+p",
-        "mac": "cmd+alt+p",
-        "description": "LoggerFish：雅思上一章"
-      },
-      {
-        "command": "loggerfish.topicNext",
-        "key": "alt+shift+n",
-        "mac": "cmd+alt+n",
-        "description": "LoggerFish：雅思下一章"
       },
       {
         "command": "loggerfish.topic",

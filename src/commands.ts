@@ -142,28 +142,8 @@ function switchAndOutput(context: ExtensionContext, extensionPath: string, direc
 }
 
 /**
- * 雅思模式：切到上一章 / 下一章（循环）。
- * 跳到目标章节的第一个词。
- * @param direction 1 = 下一章，-1 = 上一章
- */
-function switchTopicAndOutput(context: ExtensionContext, extensionPath: string, direction: 1 | -1): void {
-  const progress = getProgress(context);
-  if (progress.mode !== 'ielts') {
-    window.showWarningMessage('LoggerFish: 章节切换仅在雅思词表模式下可用（先按命令面板切换模式）');
-    return;
-  }
-
-  const topics = getVocabTopics(extensionPath);
-  const current = getTopicOfIndex(extensionPath, progress.ieltsIndex);
-  const targetIndex = (current.index + direction + topics.length) % topics.length;
-  const target = topics[targetIndex];
-
-  setVocabIndex(context, target.start);
-  outputIeltsWord(context, extensionPath);
-}
-
-/**
  * 雅思模式：弹出章节选择器，跳到选中章节的第一个词。
+ * 章节切换由用户自行选择，不做上一章/下一章顺序跳转。
  */
 async function pickTopicAndOutput(context: ExtensionContext, extensionPath: string): Promise<void> {
   const progress = getProgress(context);
@@ -259,36 +239,14 @@ export function registerCommands(context: ExtensionContext): void {
     outputCurrent(context, extensionPath);
     window.showInformationMessage(
       newProgress.mode === 'ielts'
-        ? 'LoggerFish: 已切换到雅思词表模式（左右键翻词，P/N 切章节）'
+        ? 'LoggerFish: 已切换到雅思词表模式（左右键翻词，Alt+Shift+T 选章节）'
         : 'LoggerFish: 已切换到新概念课程模式（左右键切板块）'
     );
   });
 
   /* ============================================================
-   * 辅助命令：雅思章节切换
+   * 辅助命令：雅思章节选择
    * ============================================================ */
-  const topicPrevCmd = commands.registerCommand('loggerfish.topicPrev', () => {
-    if (isBossMode) return;
-    try {
-      switchTopicAndOutput(context, extensionPath, -1);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      logSystem(`topicPrev failed: ${msg}`);
-      window.showErrorMessage(`LoggerFish 出错: ${msg}`);
-    }
-  });
-
-  const topicNextCmd = commands.registerCommand('loggerfish.topicNext', () => {
-    if (isBossMode) return;
-    try {
-      switchTopicAndOutput(context, extensionPath, 1);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      logSystem(`topicNext failed: ${msg}`);
-      window.showErrorMessage(`LoggerFish 出错: ${msg}`);
-    }
-  });
-
   const topicCmd = commands.registerCommand('loggerfish.topic', () => {
     if (isBossMode) return;
     pickTopicAndOutput(context, extensionPath).catch((err) => {
@@ -308,7 +266,7 @@ export function registerCommands(context: ExtensionContext): void {
     } else {
       const progress = getProgress(context);
       const hint = progress.mode === 'ielts'
-        ? 'ready [ielts vocab]. Alt+Shift+[/] = prev/next word, Alt+Shift+P/N = prev/next chapter, Alt+Shift+T = pick chapter, Alt+Shift+backslash = boss'
+        ? 'ready [ielts vocab]. Alt+Shift+[/] = prev/next word, Alt+Shift+T = pick chapter, Alt+Shift+backslash = boss'
         : 'ready [nce2 lessons]. Alt+Shift+[/] = prev/next section, Alt+Shift+backslash = boss';
       logSystem(hint);
     }
@@ -388,7 +346,7 @@ export function registerCommands(context: ExtensionContext): void {
   // 把所有命令加入订阅，插件停用时自动释放
   context.subscriptions.push(
     prevCmd, nextCmd, bossCmd, toggleCmd,
-    topicPrevCmd, topicNextCmd, topicCmd,
+    topicCmd,
     showCmd, clearCmd, resetCmd, jumpCmd,
   );
 }
