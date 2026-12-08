@@ -143,12 +143,12 @@ function switchAndOutput(context: ExtensionContext, extensionPath: string, direc
 
 /**
  * 雅思模式：弹出章节选择器，跳到选中章节的第一个词。
- * 章节切换由用户自行选择，不做上一章/下一章顺序跳转。
+ * 由共用的"跳转"命令按当前模式调用。
  */
-async function pickTopicAndOutput(context: ExtensionContext, extensionPath: string): Promise<void> {
+async function jumpToTopic(context: ExtensionContext, extensionPath: string): Promise<void> {
   const progress = getProgress(context);
   if (progress.mode !== 'ielts') {
-    window.showWarningMessage('LoggerFish: 选择章节仅在雅思词表模式下可用（先按命令面板切换模式）');
+    window.showWarningMessage('LoggerFish: 选择章节仅在雅思词表模式下可用');
     return;
   }
 
@@ -239,21 +239,9 @@ export function registerCommands(context: ExtensionContext): void {
     outputCurrent(context, extensionPath);
     window.showInformationMessage(
       newProgress.mode === 'ielts'
-        ? 'LoggerFish: 已切换到雅思词表模式（左右键翻词，Alt+Shift+T 选章节）'
+        ? 'LoggerFish: 已切换到雅思词表模式（左右键翻词，命令面板「跳转」选章节）'
         : 'LoggerFish: 已切换到新概念课程模式（左右键切板块）'
     );
-  });
-
-  /* ============================================================
-   * 辅助命令：雅思章节选择
-   * ============================================================ */
-  const topicCmd = commands.registerCommand('loggerfish.topic', () => {
-    if (isBossMode) return;
-    pickTopicAndOutput(context, extensionPath).catch((err) => {
-      const msg = err instanceof Error ? err.message : String(err);
-      logSystem(`topic picker failed: ${msg}`);
-      window.showErrorMessage(`LoggerFish 出错: ${msg}`);
-    });
   });
 
   /* ============================================================
@@ -262,12 +250,12 @@ export function registerCommands(context: ExtensionContext): void {
   const showCmd = commands.registerCommand('loggerfish.show', () => {
     showPanel();
     if (isBossMode) {
-      logSystem('boss mode active. press Ctrl+Alt+B to exit.');
+      logSystem('boss mode active. press Alt+Shift+backslash to exit.');
     } else {
       const progress = getProgress(context);
       const hint = progress.mode === 'ielts'
-        ? 'ready [ielts vocab]. Alt+Shift+[/] = prev/next word, Alt+Shift+T = pick chapter, Alt+Shift+backslash = boss'
-        : 'ready [nce2 lessons]. Alt+Shift+[/] = prev/next section, Alt+Shift+backslash = boss';
+        ? 'ready [ielts vocab]. Alt+Shift+[/] = prev/next word, jump = pick chapter, Alt+Shift+backslash = boss'
+        : 'ready [nce2 lessons]. Alt+Shift+[/] = prev/next section, jump = go to lesson, Alt+Shift+backslash = boss';
       logSystem(hint);
     }
   });
@@ -305,19 +293,32 @@ export function registerCommands(context: ExtensionContext): void {
   });
 
   /* ============================================================
-   * 辅助命令：跳转到指定课（仅 nce2 模式有效）
+   * 辅助命令：跳转（按当前模式分流）
+   * - 新概念模式：输入课号，跳到对应课程
+   * - 雅思模式：弹出章节列表，跳到对应章节
+   * 两个模式共用一个命令、共用一套入口，不额外占用快捷键
    * ============================================================ */
   const jumpCmd = commands.registerCommand('loggerfish.jump', async () => {
     if (isBossMode) {
-      window.showWarningMessage('LoggerFish: 请先退出老板键模式（Ctrl+Alt+B）');
-      return;
-    }
-    const progress = getProgress(context);
-    if (progress.mode !== 'nce2') {
-      window.showWarningMessage('LoggerFish: 请先切换回新概念课程模式（LoggerFish: toggle mode）');
+      window.showWarningMessage('LoggerFish: 请先退出老板键模式（Alt+Shift+\\）');
       return;
     }
 
+    const progress = getProgress(context);
+
+    // 雅思模式：选章节
+    if (progress.mode === 'ielts') {
+      try {
+        await jumpToTopic(context, extensionPath);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        logSystem(`jump to topic failed: ${msg}`);
+        window.showErrorMessage(`LoggerFish 出错: ${msg}`);
+      }
+      return;
+    }
+
+    // 新概念模式：输入课号
     const total = getTotalLessons(extensionPath);
     const input = await window.showInputBox({
       prompt: `输入要跳转到的课号（1-${total}）`,
@@ -346,7 +347,6 @@ export function registerCommands(context: ExtensionContext): void {
   // 把所有命令加入订阅，插件停用时自动释放
   context.subscriptions.push(
     prevCmd, nextCmd, bossCmd, toggleCmd,
-    topicCmd,
     showCmd, clearCmd, resetCmd, jumpCmd,
   );
 }

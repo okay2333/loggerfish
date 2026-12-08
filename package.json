@@ -2,7 +2,7 @@
   "name": "loggerfish",
   "displayName": "LoggerFish",
   "description": "新概念英语2 + 雅思词汇 碎片化学习插件 —— 在 Output 面板伪装成程序日志，上班摸鱼学英语",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "publisher": "loggerfish-dev",
   "engines": {
     "vscode": "^1.80.0"
@@ -31,8 +31,7 @@
     "onCommand:loggerfish.show",
     "onCommand:loggerfish.clear",
     "onCommand:loggerfish.reset",
-    "onCommand:loggerfish.jump",
-    "onCommand:loggerfish.topic"
+    "onCommand:loggerfish.jump"
   ],
   "contributes": {
     "commands": [
@@ -73,12 +72,7 @@
       },
       {
         "command": "loggerfish.jump",
-        "title": "LoggerFish：跳转到指定课",
-        "category": "LoggerFish"
-      },
-      {
-        "command": "loggerfish.topic",
-        "title": "LoggerFish：选择章节（雅思）",
+        "title": "LoggerFish：跳转（课程/章节）",
         "category": "LoggerFish"
       }
     ],
@@ -100,12 +94,6 @@
         "key": "alt+shift+\\",
         "mac": "cmd+shift+\\",
         "description": "LoggerFish：老板键（伪装/恢复）"
-      },
-      {
-        "command": "loggerfish.topic",
-        "key": "alt+shift+t",
-        "mac": "cmd+alt+t",
-        "description": "LoggerFish：选择雅思章节"
       }
     ]
   },
